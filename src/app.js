@@ -37,6 +37,8 @@ app.use(
   })
 );
 
+app.get('/', (_req, res) => res.redirect('/docs'));
+
 app.get('/health', async (_req, res) => {
   try {
     await query('SELECT 1');
