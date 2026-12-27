@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
@@ -6,6 +7,7 @@ const { query } = require('./config/db');
 const { notFoundHandler, errorHandler } = require('./middleware/error');
 const authRoutes = require('./modules/auth/auth.routes');
 const evalRoutes = require('./modules/eval/eval.routes');
+const demoRoutes = require('./modules/demo/demo.routes');
 const ordersRoutes = require('./modules/orders/orders.routes');
 const paymentsRoutes = require('./modules/payments/payments.routes');
 const ridersRoutes = require('./modules/riders/riders.routes');
@@ -37,7 +39,7 @@ app.use(
   })
 );
 
-app.get('/', (_req, res) => res.redirect('/docs'));
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/health', async (_req, res) => {
   try {
@@ -53,6 +55,7 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/eval', evalRoutes);
+app.use('/api/demo', demoRoutes);
 app.use('/api/orders', trackingRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/payments', paymentsRoutes);
