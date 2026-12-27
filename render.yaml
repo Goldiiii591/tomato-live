@@ -1,0 +1,37 @@
+databases:
+  - name: tomato-db
+    plan: free
+    databaseName: tomato
+    user: tomato
+
+services:
+  - type: web
+    name: tomato-live
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENABLE_EVAL_ACTORS
+        value: "true"
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+      - key: WEBHOOK_TOLERANCE_SEC
+        value: "300"
+      - key: DISPATCH_RADIUS_KM
+        value: "10"
+      - key: OFFER_TIMEOUT_SEC
+        value: "30"
+      - key: RIDER_OFFLINE_SEC
+        value: "60"
+      - key: START_WORKER
+        value: "true"
