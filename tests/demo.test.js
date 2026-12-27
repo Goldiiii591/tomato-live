@@ -55,9 +55,16 @@ describe('Demo UI and demo-only payment route', () => {
 
     const publicDir = path.join(__dirname, '..', 'public');
     for (const file of fs.readdirSync(publicDir)) {
-      const content = fs.readFileSync(path.join(publicDir, file), 'utf8');
+      const fullPath = path.join(publicDir, file);
+      if (!fs.statSync(fullPath).isFile()) continue;
+      const content = fs.readFileSync(fullPath, 'utf8');
       assert.equal(content.includes('whsec_'), false, `${file} must not contain webhook secret`);
       assert.equal(content.includes('PAYMENT_WEBHOOK_SECRET'), false, `${file} must not mention webhook secret env`);
+    }
+    for (const img of ['/images/bg-spread.jpg', '/images/masala-dosa.jpg', '/images/paneer-tikka.jpg']) {
+      const imgRes = await fetch(`${baseUrl}${img}`);
+      assert.equal(imgRes.status, 200, `${img} should be served`);
+      assert.match(imgRes.headers.get('content-type') || '', /image\/jpeg/);
     }
     assert.ok(js.includes('/api/demo/pay'));
   });

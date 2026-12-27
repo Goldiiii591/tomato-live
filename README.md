@@ -84,3 +84,12 @@ Optional load simulator (200 orders, 100 moving riders):
 ```bash
 BASE_URL=http://localhost:3000 PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test npm run simulate
 ```
+
+## Demo Page Images
+
+Saved under `public/images/` for the mobile demo page at `GET /` (no external image requests needed at runtime):
+- `public/images/bg-spread.jpg` — warm Indian food spread background
+- `public/images/masala-dosa.jpg` — Masala Dosa thumbnail
+- `public/images/paneer-tikka.jpg` — Paneer Tikka thumbnail
+
+**Source:** Original AI-generated food photography assets created for this project with Google DeepMind image generation (free to use, no third-party attribution required). External photo downloads from Unsplash/Wikimedia returned HTML/empty responses in the build environment, so local generated JPEGs are bundled instead.
