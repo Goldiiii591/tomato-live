@@ -182,6 +182,15 @@ describe('Part 2: Orders, Idempotency, State Machine, Payment Webhook', () => {
     assert.equal(replay.status, 200);
     assert.equal(replay.body.duplicate, true);
 
+    // Restaurant confirming ACCEPTED after payment webhook succeeds idempotently
+    const restAccept = await api(`/api/orders/${orderId}/status`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${restaurant.token}` },
+      body: JSON.stringify({ status: 'ACCEPTED' }),
+    });
+    assert.equal(restAccept.status, 200);
+    assert.equal(restAccept.body.status, 'ACCEPTED');
+
     // Restaurant marks READY -> enqueues dispatch job in DB
     const ready = await api(`/api/orders/${orderId}/status`, {
       method: 'POST',

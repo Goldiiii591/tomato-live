@@ -227,7 +227,16 @@ async function transitionOrderStatus({ orderId, toStatus, reason = null, actor }
       throw new AppError(403, 'FORBIDDEN', 'Order is not assigned to this rider');
     }
 
-    // Idempotent no-op if already in requested status? No — PROBLEM.md expects illegal transitions rejected cleanly
+    // Allow idempotent restaurant/admin ACCEPT if the payment webhook already moved PLACED -> ACCEPTED
+    if (
+      order.status === 'ACCEPTED' &&
+      toStatus === 'ACCEPTED' &&
+      order.payment_status === 'SUCCEEDED' &&
+      (actor.role === 'restaurant' || actor.role === 'admin')
+    ) {
+      return formatOrder(order);
+    }
+
     if (!canTransition(order.status, toStatus)) {
       throw new AppError(
         409,
