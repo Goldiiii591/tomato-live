@@ -4,6 +4,8 @@ const { query } = require('./config/db');
 const { notFoundHandler, errorHandler } = require('./middleware/error');
 const authRoutes = require('./modules/auth/auth.routes');
 const evalRoutes = require('./modules/eval/eval.routes');
+const ordersRoutes = require('./modules/orders/orders.routes');
+const paymentsRoutes = require('./modules/payments/payments.routes');
 
 const app = express();
 
@@ -28,6 +30,8 @@ app.get('/health', async (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/eval', evalRoutes);
+app.use('/api/orders', ordersRoutes);
+app.use('/api/payments', paymentsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
