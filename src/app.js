@@ -1,5 +1,7 @@
 const express = require('express');
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
+const openapiSpec = require('./openapi.json');
 const { query } = require('./config/db');
 const { notFoundHandler, errorHandler } = require('./middleware/error');
 const authRoutes = require('./modules/auth/auth.routes');
@@ -43,6 +45,9 @@ app.get('/health', async (_req, res) => {
     res.status(503).json({ status: 'error', message: err.message });
   }
 });
+
+app.get('/openapi.json', (_req, res) => res.json(openapiSpec));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/eval', evalRoutes);

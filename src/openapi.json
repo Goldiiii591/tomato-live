@@ -1,0 +1,404 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Tomato Live API",
+    "version": "1.0.0",
+    "description": "Real-time food delivery dispatch, live SSE tracking, signed payment webhooks, and DB-grounded AI support built on Node, Express, and PostgreSQL."
+  },
+  "servers": [{ "url": "/" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" },
+              "details": { "type": "array", "items": { "type": "object" } }
+            }
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string", "enum": ["PLACED", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED", "CANCELLED"] },
+          "payment_status": { "type": "string", "enum": ["PENDING", "SUCCEEDED", "FAILED", "REFUNDED"] },
+          "total": { "type": "number" },
+          "customer_id": { "type": "string", "format": "uuid" },
+          "restaurant_id": { "type": "string", "format": "uuid" },
+          "rider_id": { "type": "string", "format": "uuid", "nullable": true },
+          "pickup_lat": { "type": "number" },
+          "pickup_lng": { "type": "number" },
+          "delivery_lat": { "type": "number" },
+          "delivery_lng": { "type": "number" },
+          "eta_seconds": { "type": "integer", "nullable": true },
+          "eta_minutes": { "type": "integer", "nullable": true }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "responses": { "200": { "description": "Service and database healthy" } }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "summary": "Register user account",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password", "name", "role"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string", "minLength": 6 },
+                  "name": { "type": "string" },
+                  "role": { "type": "string", "enum": ["customer", "restaurant", "rider", "admin"] },
+                  "lat": { "type": "number" },
+                  "lng": { "type": "number" },
+                  "capacity": { "type": "integer", "default": 2 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "User created with JWT token" },
+          "409": { "description": "Email already exists" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Login and obtain JWT token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Authenticated" },
+          "401": { "description": "Invalid credentials" }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "summary": "Get current authenticated user",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Current user profile" } }
+      }
+    },
+    "/api/eval/actors": {
+      "post": {
+        "summary": "Seed evaluation riders, restaurants, and customers (requires ENABLE_EVAL_ACTORS=true)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "riders": { "type": "integer", "default": 0 },
+                  "restaurants": { "type": "integer", "default": 0 },
+                  "customers": { "type": "integer", "default": 0 },
+                  "near": {
+                    "type": "object",
+                    "properties": {
+                      "lat": { "type": "number" },
+                      "lng": { "type": "number" }
+                    }
+                  },
+                  "rider_capacity": { "type": "integer", "default": 2 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created actors with JWT tokens" },
+          "404": { "description": "Eval endpoints disabled" }
+        }
+      }
+    },
+    "/api/orders": {
+      "post": {
+        "summary": "Create order (idempotent via Idempotency-Key header)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["restaurant_id"],
+                "properties": {
+                  "restaurant_id": { "type": "string", "format": "uuid" },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": { "type": "string" },
+                        "price": { "type": "number" },
+                        "qty": { "type": "integer" }
+                      }
+                    }
+                  },
+                  "total": { "type": "number" },
+                  "delivery_location": {
+                    "type": "object",
+                    "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Order created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } } },
+          "200": { "description": "Idempotent replay" },
+          "409": { "description": "Idempotency conflict (different payload)" }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "summary": "Get order details, status history, rider location, and ETA",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Order details", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } } },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Not found" }
+        }
+      }
+    },
+    "/api/orders/{id}/status": {
+      "post": {
+        "summary": "Transition order status following state machine and role rules",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": { "type": "string", "enum": ["ACCEPTED", "READY", "PICKED_UP", "DELIVERED", "CANCELLED"] },
+                  "reason": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Order updated" },
+          "403": { "description": "Role not allowed for transition" },
+          "409": { "description": "Illegal transition or payment required" }
+        }
+      }
+    },
+    "/api/orders/{id}/track": {
+      "get": {
+        "summary": "Live SSE tracking stream with order status, rider location, and ETA",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "in": "query", "name": "token", "required": false, "schema": { "type": "string" }, "description": "Optional JWT for EventSource clients" }
+        ],
+        "responses": {
+          "200": { "description": "text/event-stream of JSON snapshots" }
+        }
+      }
+    },
+    "/api/payments/webhook": {
+      "post": {
+        "summary": "Signed payment webhook (HMAC-SHA256)",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Signature",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Format: t=<unix_seconds>,v1=<hex HMAC-SHA256(secret, '<t>.<raw_body>')>"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "type", "data"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "type": { "type": "string", "example": "payment.succeeded" },
+                  "data": {
+                    "type": "object",
+                    "required": ["order_id"],
+                    "properties": {
+                      "order_id": { "type": "string", "format": "uuid" },
+                      "amount": { "type": "number" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Webhook processed (or idempotent duplicate)" },
+          "401": { "description": "Invalid or expired signature" },
+          "422": { "description": "Amount mismatch" }
+        }
+      }
+    },
+    "/api/riders/{id}/location": {
+      "post": {
+        "summary": "Ingest rider GPS ping (marks rider online)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["lat", "lng"],
+                "properties": {
+                  "lat": { "type": "number" },
+                  "lng": { "type": "number" },
+                  "heading": { "type": "number" },
+                  "speed_mps": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Location updated" } }
+      }
+    },
+    "/api/riders/{id}/offers": {
+      "get": {
+        "summary": "List active pending dispatch offers for rider",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": {
+            "description": "Pending offers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "offers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "offer_id": { "type": "string", "format": "uuid" },
+                          "order_id": { "type": "string", "format": "uuid" },
+                          "status": { "type": "string" },
+                          "distance_km": { "type": "number" },
+                          "expires_at": { "type": "string", "format": "date-time" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/riders/{id}/offers/{offerId}/accept": {
+      "post": {
+        "summary": "Accept dispatch offer atomically with row locks",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "in": "path", "name": "offerId", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Order assigned to rider" },
+          "409": { "description": "Offer expired, already assigned, or rider at capacity" }
+        }
+      }
+    },
+    "/api/riders/{id}/offers/{offerId}/decline": {
+      "post": {
+        "summary": "Decline dispatch offer and re-enqueue order dispatch",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "in": "path", "name": "offerId", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": { "200": { "description": "Offer declined" } }
+      }
+    },
+    "/api/support/ask": {
+      "post": {
+        "summary": "Ask grounded AI support about an order (DB tool functions only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["question"],
+                "properties": {
+                  "order_id": { "type": "string", "format": "uuid" },
+                  "question": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Grounded answer with delay classification and tool_calls trace" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Order not found" }
+        }
+      }
+    }
+  }
+}
