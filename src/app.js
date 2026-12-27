@@ -8,6 +8,7 @@ const ordersRoutes = require('./modules/orders/orders.routes');
 const paymentsRoutes = require('./modules/payments/payments.routes');
 const ridersRoutes = require('./modules/riders/riders.routes');
 const trackingRoutes = require('./modules/tracking/tracking.routes');
+const supportRoutes = require('./modules/support/support.routes');
 const { publishOrderUpdate } = require('./modules/tracking/tracking.hub');
 const { setOrderChangeListener } = require('./modules/orders/orders.service');
 const { setPaymentChangeListener } = require('./modules/payments/payments.service');
@@ -49,6 +50,7 @@ app.use('/api/orders', trackingRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/riders', ridersRoutes);
+app.use('/api/support', supportRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
