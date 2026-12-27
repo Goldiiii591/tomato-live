@@ -6,6 +6,7 @@ const authRoutes = require('./modules/auth/auth.routes');
 const evalRoutes = require('./modules/eval/eval.routes');
 const ordersRoutes = require('./modules/orders/orders.routes');
 const paymentsRoutes = require('./modules/payments/payments.routes');
+const ridersRoutes = require('./modules/riders/riders.routes');
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/eval', evalRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/payments', paymentsRoutes);
+app.use('/api/riders', ridersRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
