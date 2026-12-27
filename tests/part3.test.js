@@ -65,8 +65,9 @@ after(async () => {
 
 describe('Part 3: Rider Locations, Offline 60s, Dispatch 30s Timeout, Row Locks', () => {
   it('assigns nearest online rider, skips offline riders (>60s), and moves offer after timeout', async () => {
-    // Use isolated coordinates far from other tests
-    const near = { lat: 28.6139, lng: 77.2090 };
+    // Use unique isolated coordinates far from other tests and prior runs
+    const rand = Math.random() * 10;
+    const near = { lat: 28 + rand, lng: 70 + rand };
     const actors = await api('/api/eval/actors', {
       method: 'POST',
       body: JSON.stringify({ riders: 3, restaurants: 1, customers: 1, near, rider_capacity: 1 }),
@@ -163,7 +164,8 @@ describe('Part 3: Rider Locations, Offline 60s, Dispatch 30s Timeout, Row Locks'
   });
 
   it('prevents over-capacity even if two offers are accepted simultaneously', async () => {
-    const near = { lat: 19.0760, lng: 72.8777 };
+    const rand = Math.random() * 10;
+    const near = { lat: 15 + rand, lng: 75 + rand };
     const actors = await api('/api/eval/actors', {
       method: 'POST',
       body: JSON.stringify({ riders: 1, restaurants: 1, customers: 1, near, rider_capacity: 1 }),

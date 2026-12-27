@@ -7,6 +7,20 @@ const evalRoutes = require('./modules/eval/eval.routes');
 const ordersRoutes = require('./modules/orders/orders.routes');
 const paymentsRoutes = require('./modules/payments/payments.routes');
 const ridersRoutes = require('./modules/riders/riders.routes');
+const trackingRoutes = require('./modules/tracking/tracking.routes');
+const { publishOrderUpdate } = require('./modules/tracking/tracking.hub');
+const { setOrderChangeListener } = require('./modules/orders/orders.service');
+const { setPaymentChangeListener } = require('./modules/payments/payments.service');
+const {
+  setRiderLocationListener,
+  setOrderAssignedListener,
+} = require('./modules/riders/riders.service');
+
+// Wire live SSE broadcasts without circular imports
+setOrderChangeListener(publishOrderUpdate);
+setPaymentChangeListener(publishOrderUpdate);
+setRiderLocationListener(publishOrderUpdate);
+setOrderAssignedListener(publishOrderUpdate);
 
 const app = express();
 
@@ -31,6 +45,7 @@ app.get('/health', async (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/eval', evalRoutes);
+app.use('/api/orders', trackingRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/riders', ridersRoutes);

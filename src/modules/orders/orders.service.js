@@ -196,9 +196,15 @@ async function getOrderById(orderId, user) {
     riderLocation = locRes.rows[0] || null;
   }
 
+  const { computeEta } = require('../tracking/eta');
+  const eta = computeEta(row, riderLocation);
+
   return formatOrder(row, {
     status_history: histRes.rows,
     rider_location: riderLocation,
+    eta_seconds: eta.eta_seconds,
+    eta_minutes: eta.eta_minutes,
+    distance_km: eta.distance_km,
   });
 }
 
